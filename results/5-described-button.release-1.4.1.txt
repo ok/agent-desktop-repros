@@ -1,0 +1,15 @@
+# a web button's aria-describedby text is not its description
+agent-desktop: bin/release-1.4.1/agent-desktop (1.4.1), macOS 27.2.1
+
+$ agent-desktop snapshot --window-id w-10891   [Electron 44.4.5, Chromium 152.0.7977.130]
+  -> ok  (159 ms)
+  button "Open Aurora": description null (expected "2 members, active now"); text anywhere in the snapshot: true
+  button "Sync": description null (expected "Last synced a minute ago"); text anywhere in the snapshot: true
+
+$ agent-desktop snapshot --window-id w-10901   [Electron 45.7.0, Chromium 156.0.8078.129]
+  -> ok  (160 ms)
+  button "Open Aurora": description "Open Aurora" (expected "2 members, active now"); text anywhere in the snapshot: false
+  button "Sync": description null (expected "Last synced a minute ago"); text anywhere in the snapshot: true
+
+
+RESULT: BUG REPRODUCED — each button's description is its aria-describedby text, on both Chromium versions

@@ -1,6 +1,6 @@
 # agent-desktop repros
 
-Minimal, self-contained reproductions for four [agent-desktop](https://github.com/vercel-labs/agent-desktop)
+Minimal, self-contained reproductions for five [agent-desktop](https://github.com/vercel-labs/agent-desktop)
 problems, each runnable against any build so the same script shows the bug on the current release
 and its absence on the proposed fix.
 
@@ -10,6 +10,7 @@ and its absence on the proposed fix.
 | 2 | `press` selects its target by application name only, so with two running instances of one app it cannot be aimed at either | `repro/2-multi-instance-press.mjs` |
 | 3 | 0.9 cannot snapshot a stock Electron app: Electron reads `AXManualAccessibility` back as false even while its accessibility tree is live | `repro/3-electron-activation.mjs` |
 | 4 | Windows draws a cursor image by its pixel count and ignores the density its PNG records, so 2x or 4x artwork is two or four times larger than on macOS | `repro/4-windows-cursor-image-density.ps1` |
+| 5 | On macOS a web button's `aria-describedby` text never becomes its `description`; from Chromium 156 (Electron 45) text inside a button is also missing from the snapshot | `repro/5-described-button.mjs` |
 
 Each script prints the exact commands, their envelopes and timings, and ends with
 `RESULT: BUG REPRODUCED` (exit 1) or `RESULT: NOT REPRODUCED` (exit 0).
@@ -86,3 +87,31 @@ Windows 11 Pro 10.0.26200 (x64). Full output in `results/`.
 | 1.3.1 release, Windows | 64 px | 64 px | reproduced |
 | `fix/windows-cursor-image-density` (on 46d2adf8), Windows | 64 px | 16 px | **fixed** |
 | 1.3.1 release, macOS (2x display), for reference | 128 px = 64 pt | 32 px = 16 pt | macOS honors the density |
+
+## Repro 5: a web button's description
+
+`fixture-described/` is a second Electron app, on Electron 45.7.0, with two buttons:
+
+- `Open Aurora` is named by `aria-label` and described by text inside it, as a card is.
+- `Sync` is named by its text and described by a paragraph outside it.
+
+Chromium publishes `aria-describedby` text as an `AXCustomContent` entry labeled `description`, and
+its `AXDescription` holds the name or nothing. From Chromium 156 it also hides a button's children,
+so the text inside `Open Aurora` is in no node of the snapshot. The script runs the same app under
+the Electron 44 binary in `fixture/` and the Electron 45 binary in `fixture-described/`.
+
+```bash
+cd fixture-described
+npm install
+node node_modules/electron/install.js
+cd ..
+AD=/path/to/agent-desktop node repro/5-described-button.mjs
+```
+
+macOS 27.2.1 (arm64). Full output in `results/`.
+
+| Build | Electron 44.4.5 (Chromium 152) | Electron 45.7.0 (Chromium 156) | Result |
+|---|---|---|---|
+| 1.4.1 release (npm) | no description; inner text in a child node | `Open Aurora` described by its own name, inner text in no node | reproduced |
+| `main` @ 5cea3a7d | same as 1.4.1 | same as 1.4.1 | reproduced |
+| `fix/macos-custom-content-description` (on 5cea3a7d) | both descriptions correct | both descriptions correct | **fixed** |
